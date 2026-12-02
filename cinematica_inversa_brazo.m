@@ -15,10 +15,11 @@ end
 T_base_brazo = R.base.T * R.links(1).A(q_riel).T;
 T06 = inv(T_base_brazo) * T * inv(R.tool.T);
 
-% Centro de muñeca: el z de la brida apunta hacia la muñeca (alpha = pi), por eso se suma
+% Centro de muñeca: el z de la brida sigue el eje de A6 hacia la herramienta (vector de
+% aproximacion), asi que se retrocede d6 sobre el
 p  = T06(1:3,4);
 z6 = T06(1:3,3);
-pw = p + d6*z6;
+pw = p - d6*z6;
 
 % Antebrazo efectivo recto de largo L, girado fi por el offset a3 del codo
 L  = sqrt(a3^2 + d4^2);
@@ -49,25 +50,22 @@ for hombro = [1 -1]         % 1: de frente al punto, -1: de espaldas
         q3 = theta3 - offset3;
         q3 = atan2(sin(q3), cos(q3));
 
-        % Orientacion: R36 es la rotacion que le falta hacer a la muñeca
+        % Orientacion: R36 es la rotacion que le falta hacer a la muñeca,
+        % R36 = Rz(q4)*Rx(pi/2)*Rz(q5)*Rx(-pi/2)*Rz(q6) = Rz(q4)*Ry(-q5)*Rz(q6) (terna ZYZ)
         T03 = R.A(2:4, [q_riel q1 q2 q3 0 0 0]);
         R36 = T03.R' * T06(1:3,1:3);
 
-        % Sin el giro fijo Rx(pi): M = Rz(q4)*Rx(pi/2)*Rz(q5)*Rx(-pi/2)*Rz(q6)
-        Rx_pi = [1 0 0; 0 -1 0; 0 0 -1];
-        M = R36 * Rx_pi;
-
-        s5 = sqrt(M(1,3)^2 + M(2,3)^2);
+        s5 = sqrt(R36(1,3)^2 + R36(2,3)^2);
         for muneca = [1 -1]     % signo de sin(q5)
-            q5 = atan2(muneca*s5, M(3,3));
+            q5 = atan2(muneca*s5, R36(3,3));
             if s5 < sqrt(eps)
-                % Muñeca singular (A5 = 0): M = Rz(q4 + q6) y solo se conoce la suma.
+                % Muñeca singular (A5 = 0): R36 = Rz(q4 + q6) y solo se conoce la suma.
                 % Se toma A4 = 0 (A5 = 180 queda fuera de los limites)
                 q4 = 0;
-                q6 = atan2(M(2,1), M(1,1));
+                q6 = atan2(R36(2,1), R36(1,1));
             else
-                q4 = atan2(-muneca*M(2,3), -muneca*M(1,3));
-                q6 = atan2(-muneca*M(3,2),  muneca*M(3,1));
+                q4 = atan2(-muneca*R36(2,3), -muneca*R36(1,3));
+                q6 = atan2(-muneca*R36(3,2),  muneca*R36(3,1));
             end
 
             Q = [Q; q_riel q1 q2 q3 q4 q5 q6];

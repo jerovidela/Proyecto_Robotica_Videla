@@ -20,17 +20,18 @@ dh = [ 0   0    0     pi/2     1 ;
        0   0    a3   -pi/2  0 ;
        0   d4   0     pi/2  0 ;
        0   0    0    -pi/2  0 ;
-       0   d6   0     pi     0 ];
+       0   d6   0     0     0 ];
 
 R = SerialLink(dh, 'name', 'KR120 R3900');
 
 % Offset de A3: asi q(4) es el A3 de la hoja de datos (theta3 = A3 - 90)
 R.links(4).offset = -pi/2;
 
-% Herramienta: el TCP es la boquilla del extrusor
+% Herramienta: el TCP es la boquilla del extrusor, tx sobre el x de la brida y tz hacia afuera
+% de la brida sobre su z, que sigue el eje de A6
 tx = 0.75;
 ty = 0;
-tz = -0.3;
+tz = 0.3;
 ang = pi/2;
 R.tool = SE3(tx,ty,tz) * SE3.Ry(ang);
 
